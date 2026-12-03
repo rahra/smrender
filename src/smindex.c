@@ -19,7 +19,7 @@
  * This file contains all functions regarding the index file.
  *
  *  \author Bernhard R. Fischer
- *  \date 2026/03/03
+ *  \date 2026/12/03
  */
 
 #ifdef HAVE_CONFIG_H
@@ -395,7 +395,7 @@ static int check_type(int type)
 }
 
 
-static int alloc_cpy_upd(void **base, int *len, void **dst, int olen)
+static int alloc_cpy_upd(void **base, long *len, void **dst, long olen)
 {
    if (*len < olen)
       return -1;
@@ -425,7 +425,7 @@ static int alloc_cpy_upd(void **base, int *len, void **dst, int olen)
  * If something odd is discovered, -1 is returned and the index should not be
  * used. If the system is out of memory, the program exits.
  */
-int index_read_objs(void *base, int len, const void *osm_base)
+int index_read_objs(void *base, long len, const void *osm_base)
 {
    void *ctrl = (void*)(intptr_t) -1;
    const osm_obj_t *o0;
@@ -492,7 +492,7 @@ int index_read_objs(void *base, int len, const void *osm_base)
    return 0;
 
 iro_err:
-   log_debug("index error at adress %p, len = %d", base, len);
+   log_debug("index error at adress %p, len = %ld", base, len);
    return -1;
 }
 
