@@ -59,7 +59,6 @@
 #endif
 
 #include "smrender.h"
-#include "bstring.h"
 #include "libhpxml.h"
 
 

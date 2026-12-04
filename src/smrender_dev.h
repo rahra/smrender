@@ -37,7 +37,6 @@
 #include "smaction.h"
 #include "rdata.h"
 
-#include "osm_inplace.h"
 #include "bstring.h"
 #include "bxtree.h"
 #include "smath.h"

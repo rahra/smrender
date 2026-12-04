@@ -33,7 +33,6 @@
 #include <stdlib.h>
 
 #include "smrender.h"
-#include "osm_inplace.h"
 #include "bstring.h"
 #include "lists.h"
 
