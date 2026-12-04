@@ -158,7 +158,7 @@ static int add_rule_tag(const smrule_t *r, osm_obj_t *o)
 
 
 /*! Match and apply ruleset to object if it is visible.
- *  @param o Object which should be rendered (to which to action is applied).
+ *  @param o Object which should be rendered (to which the action is applied).
  *  @param r Rule.
  *  @param ret This variable receives the return value of the rule's
  *  act_XXX_main() function. It may be set to NULL.
