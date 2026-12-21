@@ -1,4 +1,4 @@
-/* Copyright 2011-2021 Bernhard R. Fischer, 4096R/8E24F29D <bf@abenteuerland.at>
+/* Copyright 2011-2026 Bernhard R. Fischer, 4096R/8E24F29D <bf@abenteuerland.at>
  *
  * This file is part of smrender.
  *
@@ -61,8 +61,8 @@
  *
  *
  *
- *  @author Bernhard R. Fischer
- *
+ * \author Bernhard R. Fischer, <bf@abenteuerland.at>
+ * \version 2026/12/21
  */
 #include <stdlib.h>
 #include <unistd.h>
@@ -602,7 +602,7 @@ static int count_poly_refs(struct poly *pl, int *cnt)
  * @return Returns the number of tags that were copied from src to dst. -1 is
  * returned in case of error, i.e. memory reallocation has failed.
  */
-static int collect_tags(const osm_obj_t *cp, const osm_obj_t *src, osm_obj_t *dst)
+int collect_tags(const osm_obj_t *cp, const osm_obj_t *src, osm_obj_t *dst)
 {
    struct otag ot, *tags;
    struct stag st;
@@ -630,7 +630,7 @@ static int collect_tags(const osm_obj_t *cp, const osm_obj_t *src, osm_obj_t *ds
       if (bs_match_attr(dst, &ot, &st) >= 0)
       {
          if (bs_match_attr(dst, &src->otag[n], &st) < 0)
-            log_msg(LOG_WARN, "value missmatch of key %.*s between ways %"PRId64" and %"PRId64,
+            log_msg(LOG_WARN, "value missmatch of key \"%.*s\" between ways %"PRId64" and %"PRId64,
                   ot.k.len, ot.k.buf, dst->id, src->id);
          continue;
       }

@@ -1,4 +1,4 @@
-/* Copyright 2011-2021 Bernhard R. Fischer, 4096R/8E24F29D <bf@abenteuerland.at>
+/* Copyright 2011-2026 Bernhard R. Fischer, 4096R/8E24F29D <bf@abenteuerland.at>
  *
  * This file is part of smrender.
  *
@@ -19,6 +19,7 @@
  * This file contains the definitions for the whole polygon closing stuff.
  *
  *  \author Bernhard R. Fischer, <bf@abenteuerland.at>
+ *  \date 2026/12/21
  */
 
 #ifndef SMCOAST_H
@@ -95,6 +96,7 @@ double node_diff(const osm_node_t *, const osm_node_t *, struct pcoord *);
 double end_node_dist(const osm_way_t *);
 int connect_almost_closed_way(osm_way_t *, double);
 int check_way(osm_way_t *);
+int collect_tags(const osm_obj_t *, const osm_obj_t *, osm_obj_t *);
 
 
 #endif

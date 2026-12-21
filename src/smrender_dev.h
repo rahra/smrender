@@ -19,7 +19,7 @@
  * This file contains almost all internal declarations.
  *
  * \author Bernhard R. Fischer, <bf@abenteuerland.at>
- * \version 2026/11/06
+ * \version 2026/12/21
  */
 #ifndef SMRENDER_DEV_H
 #define SMRENDER_DEV_H
@@ -37,6 +37,7 @@
 #include "smaction.h"
 #include "rdata.h"
 
+#include "osm_inplace.h"
 #include "bstring.h"
 #include "bxtree.h"
 #include "smath.h"
@@ -285,6 +286,7 @@ struct act_shape
    double r2;
    char *radiuskey;
    unit_t rkunit;
+   int copymatchtags;      //!< Copy only match tags from rule.
 };
 
 struct grid

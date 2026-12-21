@@ -19,7 +19,7 @@
  * This file contains all rule functions which do not create graphics output.
  *
  *  @author Bernhard R. Fischer
- *  \date 2026/11/06
+ *  \date 2026/12/21
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -873,8 +873,10 @@ int act_shape_ini(smrule_t *r)
    (void) get_param("angle", &as->angle, r->act);
    as->key = get_param("key", NULL, r->act);
 
-   log_debug("nodes = %d, radius = %.2f, angle = %.2f, key = '%s', start = %f, startkey = %s, end = %f, endkey = %s, subtype = %d, r2 = %f, radiuskey = '%s', rkunit = %d",
-         as->pcount, as->size, as->angle, safe_null_str(as->key), as->start, safe_null_str(as->startkey), as->end, safe_null_str(as->endkey), as->type, as->r2, safe_null_str(as->radiuskey), as->rkunit);
+   as->copymatchtags = get_param_bool("copymatchtags", r->act);
+
+   log_debug("nodes = %d, radius = %.2f, angle = %.2f, key = '%s', start = %f, startkey = %s, end = %f, endkey = %s, subtype = %d, r2 = %f, radiuskey = '%s', rkunit = %d, copymatchtags = %d",
+         as->pcount, as->size, as->angle, safe_null_str(as->key), as->start, safe_null_str(as->startkey), as->end, safe_null_str(as->endkey), as->type, as->r2, safe_null_str(as->radiuskey), as->rkunit, as->copymatchtags);
 
    r->data = as;
    return 0;
@@ -909,7 +911,7 @@ int attr_tod(const osm_obj_t *o, const char *attr, double *val)
 }
 
 
-void shape_node(const struct act_shape *as, const osm_node_t *n)
+osm_way_t *shape_node(const struct act_shape *as, const osm_node_t *n)
 {
    osm_node_t *nd[as->pcount], *m;
    double radius, angle, angle_step, a, b, start, end;
@@ -958,7 +960,7 @@ void shape_node(const struct act_shape *as, const osm_node_t *n)
       if (attr_tod(&n->obj, as->radiuskey, &v.val))
       {
          log_debug("object has no radiuskey tag");
-         return;
+         return NULL;
       }
       v.u = as->rkunit;
       radius = MM2LAT(rdata_unit(&v, U_MM));
@@ -969,9 +971,8 @@ void shape_node(const struct act_shape *as, const osm_node_t *n)
    angle += DEG2RAD(as->angle);
    angle_step = 2 * M_PI / as->pcount;
 
-   w = malloc_way(n->obj.tag_cnt + 1, as->pcount + 2);
+   w = malloc_way(1, as->pcount + 2);
    osm_way_default(w);
-   memcpy(&w->obj.otag[1], n->obj.otag, sizeof(struct otag) * n->obj.tag_cnt);
 
    log_debug("generating shape way %"PRId64" with <=%d nodes", (long) w->obj.id, as->pcount);
 
@@ -1036,10 +1037,34 @@ void shape_node(const struct act_shape *as, const osm_node_t *n)
    
    if (as->type == SHAPE_STARED)
       free_obj(&w->obj);
+
+   return w;
 }
 
 
-void shape_way(struct act_shape *as, osm_way_t *w)
+int copy_tags(const osm_obj_t *cp, const osm_obj_t *src, osm_obj_t *dst)
+{
+   int n;
+
+   //safety check
+   if (src == NULL || dst == NULL)
+      return 0;
+
+   if (cp != NULL)
+      return collect_tags(cp, src, dst);
+
+   if ((n = realloc_tags(dst, dst->tag_cnt + src->tag_cnt)) == -1)
+   {
+      log_errno(LOG_ERR, "realloc_tags()");
+      return -1;
+   }
+
+   memcpy(&dst->otag[n], src->otag, src->tag_cnt * sizeof(struct otag));
+   return src->tag_cnt;
+}
+
+
+void shape_way(struct act_shape *as, osm_way_t *w, const osm_obj_t *ro)
 {
    osm_node_t *n;
    int i;
@@ -1051,7 +1076,8 @@ void shape_way(struct act_shape *as, osm_way_t *w)
          log_msg(LOG_WARN, "node %ld of way %ld does not exist", (long) w->ref[i], (long) w->obj.id);
          continue;
       }
-      shape_node(as, n);
+      osm_way_t *wd = shape_node(as, n);
+      copy_tags(as->copymatchtags ? ro : NULL, &w->obj, &wd->obj);
    }
 }
 
@@ -1060,11 +1086,12 @@ int act_shape_main(smrule_t *r, osm_obj_t *o)
 {
    if (o->type == OSM_NODE)
    {
-      shape_node(r->data, (osm_node_t*) o);
+      osm_way_t *w = shape_node(r->data, (osm_node_t*) o);
+      copy_tags(((struct act_shape*) r->data)->copymatchtags ? r->oo : NULL, o, &w->obj);
    }
    else if (o->type == OSM_WAY)
    {
-      shape_way(r->data, (osm_way_t*) o);
+      shape_way(r->data, (osm_way_t*) o, r->oo);
    }
    else
    {
