@@ -19,7 +19,7 @@
  * This file contains the main() function and main initialization functions.
  *
  *  \author Bernhard R. Fischer, <bf@abenteuerland.at>
- *  \date 2026/03/16
+ *  \date 2026/12/15
  */
 
 #ifdef HAVE_CONFIG_H
@@ -884,7 +884,7 @@ int main(int argc, char *argv[])
    struct timeval tv_start, tv_end;
    int w_mmap = 1, load_filter = 0, init_exit = 0, gen_grid = AUTO_GRID, prt_url = 0;
    char *paper = "A3", *bg = NULL, *border = NULL;
-   struct filter fi;
+   struct filter fi, *_fi = NULL;
    struct dstats rstats;
    struct grid grd;
    char *s;
@@ -1271,7 +1271,7 @@ int main(int argc, char *argv[])
    if (load_filter)
    {
       if (index)
-         log_msg(LOG_NOTICE, "index together with load filter no supported yet, ignoring");
+         log_msg(LOG_NOTICE, "Index together with load filter works only if the rendering window stays constant!");
 
       memset(&fi, 0, sizeof(fi));
       fi.c1.lat = rd->bb.ru.lat + rd->hc * 0.05;
@@ -1281,38 +1281,42 @@ int main(int argc, char *argv[])
       fi.use_bbox = 1;
       log_msg(LOG_INFO, "using input bounding box %.3f/%.3f - %.3f/%.3f",
             fi.c1.lat, fi.c1.lon, fi.c2.lat, fi.c2.lon);
-      log_msg(LOG_NOTICE, "reading osm data (file size %ld kb, memory at %p)",
-         (long) labs(st.st_size) / 1024, ctl->buf.buf);
-      set_nid(MIN_ID);
-      (void) read_osm_file(ctl, get_objtree(), &fi, &rd->ds);
 
-     }
-   else
+      _fi = &fi;
+   }
+
+   int e = ESM_NOFILE;
+   if (index)
+      e = index_read(osm_ifile, osm_xfile, ctl->buf.buf, &rd->ds);
+
+   switch (e)
    {
-      int e = ESM_NOFILE;
-      if (index)
-         e = index_read(osm_ifile, osm_xfile, ctl->buf.buf, &rd->ds);
+      case 0:
+         log_msg(LOG_NOTICE, "index successfully read");
+         break;
 
-      switch (e)
-      {
-         case 0:
-            log_msg(LOG_NOTICE, "index successfully read");
-            break;
+      case ESM_NULLPTR:
+      case ESM_OUTDATED:
+      case ESM_NOFILE:
+         long fsize = labs(st.st_size) / 1024;
+         const char *funit = "KB";
+         if (fsize > 1024 * 1024)
+         {
+            fsize /= 1024;
+            funit = "MB";
+         }
+         log_msg(LOG_NOTICE, "reading osm data (file size %ld %s, memory at %p)",
+            fsize, funit, ctl->buf.buf);
+         set_nid(MIN_ID);
+         (void) read_osm_file(ctl, get_objtree(), _fi, &rd->ds);
 
-         case ESM_NULLPTR:
-         case ESM_OUTDATED:
-         case ESM_NOFILE:
-            log_msg(LOG_NOTICE, "reading osm data (file size %ld kb, memory at %p)",
-               (long) labs(st.st_size) / 1024, ctl->buf.buf);
-            (void) read_osm_file(ctl, get_objtree(), NULL, &rd->ds);
-            if (index)
-               index_write(osm_ifile, osm_xfile, *get_objtree(), ctl->buf.buf, &rd->ds);
-            break;
+         if (index)
+            index_write(osm_ifile, osm_xfile, *get_objtree(), ctl->buf.buf, &rd->ds);
+         break;
 
-         default:
-            log_msg(LOG_ERR, "index file corrupt (e = %d)", e);
-            exit(EXIT_FAILURE);
-      }
+      default:
+         log_msg(LOG_ERR, "index file corrupt (e = %d)", e);
+         exit(EXIT_FAILURE);
    }
 
    if (!rd->ds.cnt[OSM_NODE])
